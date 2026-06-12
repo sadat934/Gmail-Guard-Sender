@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Email Send Guard — Catch the mistake before it's sent</title>
+<meta name="description" content="A privacy-first Chrome extension for Gmail that catches typos, missing attachments, wrong recipients, sensitive info, and tone issues before you hit send." />
+<style>
+  :root {
+    --blue: #1a73e8;
+    --blue-dark: #0b47a1;
+    --blue-soft: #e8f0fe;
+    --ink: #202124;
+    --muted: #5f6368;
+    --bg: #ffffff;
+    --card: #ffffff;
+    --radius: 16px;
+    --shadow: 0 6px 24px rgba(26, 115, 232, 0.10);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'Google Sans', Roboto, -apple-system, Segoe UI, Arial, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.6; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  section { padding: 88px 0; }
+  h2 { font-size: clamp(26px, 4vw, 36px); text-align: center; margin-bottom: 12px; }
+  .sub { color: var(--muted); text-align: center; max-width: 620px; margin: 0 auto 48px; }
+
+  /* ---------- Nav ---------- */
+  nav { position: sticky; top: 0; background: rgba(255,255,255,.9); backdrop-filter: blur(8px); border-bottom: 1px solid #f1f3f4; z-index: 50; }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; text-decoration: none; color: var(--ink); }
+  .nav-links { display: flex; gap: 26px; }
+  .nav-links a { color: var(--muted); text-decoration: none; font-size: 14px; }
+  .nav-links a:hover { color: var(--blue); }
+
+  /* ---------- Buttons ---------- */
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 28px; border-radius: 999px; font-size: 16px; font-weight: 600; text-decoration: none; transition: transform .15s, box-shadow .15s; }
+  .btn-primary { background: var(--blue); color: #fff; box-shadow: var(--shadow); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(26,115,232,.25); }
+  .btn-ghost { color: var(--blue); border: 2px solid var(--blue-soft); }
+  .btn-ghost:hover { background: var(--blue-soft); }
+
+  /* ---------- Hero ---------- */
+  .hero { padding: 96px 0 110px; text-align: center; background: radial-gradient(1200px 500px at 50% -10%, var(--blue-soft), transparent); }
+  .hero .logo { width: 88px; height: 88px; margin: 0 auto 24px; filter: drop-shadow(0 8px 20px rgba(26,115,232,.3)); }
+  .hero h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1.15; letter-spacing: -1px; }
+  .hero h1 span { color: var(--blue); }
+  .tagline { font-size: clamp(18px, 2.5vw, 22px); color: var(--ink); font-weight: 600; margin: 18px 0 10px; }
+  .hero p.sub { margin-bottom: 36px; }
+  .cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+  /* ---------- Problem ---------- */
+  .problem { background: var(--ink); color: #fff; border-radius: 0; }
+  .problem h2 { color: #fff; }
+  .oops { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin-top: 36px; }
+  .oops div { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: var(--radius); padding: 20px 24px; max-width: 300px; font-size: 15px; }
+  .oops div strong { display: block; margin-bottom: 6px; font-size: 22px; }
+
+  /* ---------- How it works ---------- */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .step { background: var(--card); border: 1px solid #f1f3f4; border-radius: var(--radius); padding: 32px 26px; text-align: center; box-shadow: var(--shadow); }
+  .step .num { width: 44px; height: 44px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 700; font-size: 18px; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; }
+  .step h3 { font-size: 18px; margin-bottom: 8px; }
+  .step p { color: var(--muted); font-size: 14px; }
+  .step .icon { font-size: 34px; margin-bottom: 10px; }
+
+  /* ---------- Features ---------- */
+  .features { background: #f8f9fa; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .card { background: #fff; border-radius: var(--radius); padding: 28px 24px; box-shadow: var(--shadow); transition: transform .15s; }
+  .card:hover { transform: translateY(-4px); }
+  .card .ic { width: 48px; height: 48px; border-radius: 12px; background: var(--blue-soft); display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 14px; }
+  .card h3 { font-size: 17px; margin-bottom: 6px; }
+  .card p { color: var(--muted); font-size: 14px; }
+
+  /* ---------- Privacy ---------- */
+  .privacy-box { display: flex; gap: 36px; align-items: center; background: linear-gradient(135deg, var(--blue), var(--blue-dark)); color: #fff; border-radius: 24px; padding: 48px; box-shadow: 0 16px 40px rgba(11,71,161,.3); }
+  .privacy-box svg { flex-shrink: 0; width: 120px; height: 120px; }
+  .privacy-box h2 { text-align: left; margin-bottom: 14px; }
+  .privacy-box ul { list-style: none; }
+  .privacy-box li { padding: 6px 0 6px 30px; position: relative; font-size: 15px; }
+  .privacy-box li::before { content: "✓"; position: absolute; left: 0; font-weight: 700; color: #aecbfa; }
+
+  /* ---------- Screenshots ---------- */
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .shot { aspect-ratio: 16/10; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+  .shot img { width: 100%; height: 100%; object-fit: cover; }
+  .shot small { color: var(--muted); font-weight: 400; }
+
+  /* ---------- Footer ---------- */
+  footer { background: var(--ink); color: #9aa0a6; padding: 48px 0; text-align: center; font-size: 14px; }
+  footer .brand { color: #fff; justify-content: center; margin-bottom: 16px; }
+  footer a { color: #aecbfa; text-decoration: none; }
+  .store-badge { display: inline-block; margin-top: 18px; padding: 12px 22px; border: 1px solid #3c4043; border-radius: 10px; color: #e8eaed; text-decoration: none; }
+  .store-badge:hover { border-color: var(--blue); }
+
+  @media (max-width: 800px) {
+    .steps, .grid, .shots { grid-template-columns: 1fr; }
+    .privacy-box { flex-direction: column; text-align: center; padding: 36px 24px; }
+    .privacy-box h2 { text-align: center; }
+    .privacy-box li { text-align: left; }
+    .nav-links { display: none; }
+    section { padding: 64px 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Reusable logo: shield + envelope -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <g id="esg-logo">
+      <path d="M64 4 118 24v36c0 34-23 56-54 64C33 116 10 94 10 60V24Z" fill="#1a73e8"/>
+      <rect x="34" y="44" width="60" height="44" rx="6" fill="#fff"/>
+      <path d="M37 48 62 68a4 4 0 0 0 5 0l25-20" fill="none" stroke="#1a73e8" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </defs>
+</svg>
+
+<nav>
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top">
+      <svg width="28" height="28" viewBox="0 0 128 128"><use href="#esg-logo"/></svg>
+      Email Send Guard
+    </a>
+    <div class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#features">Features</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#shots">Screenshots</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="top">
+  <div class="wrap">
+    <svg class="logo" viewBox="0 0 128 128"><use href="#esg-logo"/></svg>
+    <h1>Email <span>Send Guard</span></h1>
+    <p class="tagline">Catch the mistake before it's sent — not after.</p>
+    <p class="sub">A privacy-first Chrome extension for Gmail that reviews your email the moment you hit Send: typos, missing attachments, wrong recipients, sensitive info, and tone — using the AI provider of your choice, or a simple checklist with no AI at all.</p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="#">🛡️ Add to Chrome</a>
+      <a class="btn btn-ghost" href="#">View on GitHub</a>
+    </div>
+  </div>
+</header>
+
+<!-- ================= PROBLEM ================= -->
+<section class="problem">
+  <div class="wrap">
+    <h2>We've all been there.</h2>
+    <div class="oops">
+      <div><strong>📎</strong>"Please see attached…" — sent with nothing attached. Again.</div>
+      <div><strong>👤</strong>Wrote "Hi John," then sent it to Jane from accounting.</div>
+      <div><strong>🔑</strong>Pasted a password into the wrong thread and noticed 4 seconds too late.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= HOW IT WORKS ================= -->
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">Three steps. About two seconds. Zero regret.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <div class="icon">✉️</div>
+        <h3>You hit Send</h3>
+        <p>Write your email in Gmail like always. Email Send Guard quietly intercepts the Send button and Ctrl+Enter.</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <div class="icon">🔍</div>
+        <h3>It reviews</h3>
+        <p>Your draft is checked by your chosen AI — Claude, OpenAI, Gemini, or OpenRouter — or by a manual checklist if no AI is configured.</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <div class="icon">✅</div>
+        <h3>You confirm</h3>
+        <p>Fix flagged issues with "Go Back to Edit", or confirm and the email actually sends. You're always in control.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FEATURES ================= -->
+<section class="features" id="features">
+  <div class="wrap">
+    <h2>Everything between you and "oh no."</h2>
+    <p class="sub">Six guards, one click.</p>
+    <div class="grid">
+      <div class="card"><div class="ic">🤖</div><h3>AI-powered review</h3><p>Bring your own key for Claude, OpenAI, Gemini, or OpenRouter. Your provider, your model, your rules.</p></div>
+      <div class="card"><div class="ic">📋</div><h3>Manual checklist fallback</h3><p>No AI configured? A pre-send checklist makes you confirm recipients, subject, attachments, and more.</p></div>
+      <div class="card"><div class="ic">✏️</div><h3>Typo & grammar check</h3><p>Spelling slips, broken sentences, and that word autocorrect "fixed" for you — flagged before sending.</p></div>
+      <div class="card"><div class="ic">📎</div><h3>Missing attachment detection</h3><p>If the body says "see attached" and nothing is attached, you'll know before your recipient does.</p></div>
+      <div class="card"><div class="ic">🔑</div><h3>Sensitive info detection</h3><p>Passwords, API keys, card numbers, SSNs — caught before they leave your outbox.</p></div>
+      <div class="card"><div class="ic">🎭</div><h3>Tone check</h3><p>Harsh, unclear, or written-at-11pm-angry? Get a heads-up while you can still soften it.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PRIVACY ================= -->
+<section id="privacy">
+  <div class="wrap">
+    <div class="privacy-box">
+      <svg viewBox="0 0 128 128"><use href="#esg-logo"/></svg>
+      <div>
+        <h2>Privacy first. Actually.</h2>
+        <ul>
+          <li>Your API key is stored locally in your browser — never on our servers (there are none).</li>
+          <li>Email content goes directly from your browser to your chosen AI provider. No middleman, no third parties.</li>
+          <li>The extension runs only on mail.google.com — nowhere else.</li>
+          <li>Checklist mode works 100% offline. Nothing leaves your machine.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SCREENSHOTS ================= -->
+<section id="shots">
+  <div class="wrap">
+    <h2>See it in action</h2>
+    <p class="sub">The review modal appears right on top of Gmail, right when you need it.</p>
+    <div class="shots">
+      <div class="shot">
+        <img src="images/n.png" alt="AI review modal with flagged issues">
+      </div>
+      <div class="shot">
+        <img src="images/p.png" alt="Manual checklist before send">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <svg width="24" height="24" viewBox="0 0 128 128"><use href="#esg-logo"/></svg>
+      Email Send Guard
+    </a>
+    <p><a href="#">GitHub</a> · Made with care for everyone who has ever sent "see attached" with no attachment.</p>
+    <a class="store-badge" href="#">🧩 Available on the Chrome Web Store →</a>
+    <p style="margin-top:20px; font-size:12px;">© 2026 Email Send Guard. Not affiliated with Google or Gmail.</p>
+  </div>
+</footer>
+
+</body>
+</html>
